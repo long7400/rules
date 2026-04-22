@@ -38,6 +38,17 @@ Agents should treat these docs as the source of truth after `AGENTS.md` points t
 - `exec-plans/completed/`: finished plans
 - `decisions/`: durable decisions worth preserving
 
+## Skills and reviewer prompts
+
+- `../skills/README.md`: map of each skill to its rule file
+- `../skills/using-superpowers/SKILL.md`: entrypoint, priority order, tool mapping
+- `../prompts/kickoff.md`, `../prompts/followup.md`, `../prompts/review.md`: copy-paste prompts
+- `../prompts/review-architecture.md`: reviewer prompt bound to `ARCHITECTURE.md`
+- `../prompts/review-product.md`: reviewer prompt bound to `PRODUCT_SENSE.md`
+- `../prompts/review-quality.md`: reviewer prompt bound to `QUALITY_GATES.md`
+- `../prompts/review-security.md`: reviewer prompt bound to `SECURITY.md`
+- `../prompts/review-tdd.md`: reviewer prompt bound to `TDD_RULES.md`
+
 ## Rules for docs
 
 - Prefer updating an existing source-of-truth doc over creating a duplicate.

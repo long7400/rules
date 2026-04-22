@@ -1,105 +1,105 @@
 ---
 name: requesting-code-review
-description: Use when completing tasks, implementing major features, or before merging to verify work meets requirements
+description: Use when you want a structured code review from a reviewer agent or a human before merge.
 ---
 
 # Requesting Code Review
 
-Dispatch superpowers:code-reviewer subagent to catch issues before they cascade. The reviewer gets precisely crafted context for evaluation — never your session's history. This keeps the reviewer focused on the work product, not your thought process, and preserves your own context for continued work.
+## Source of truth
 
-**Core principle:** Review early, review often.
+- `prompts/review.md` - generic reviewer prompt, reads the rule files first.
+- `prompts/review-architecture.md`, `review-product.md`, `review-quality.md`,
+  `review-security.md`, `review-tdd.md` - per-persona reviewer prompts.
+- `docs/templates/PR_REVIEW_TEMPLATE.md` - required output format for the
+  verdict.
+- `QUALITY_GATES.md §Review expectations` - what a passing review looks like.
+- `README.md §Approval model` - humans stay the final gate.
 
-## When to Request Review
+## When to use
 
-**Mandatory:**
-- After each task in subagent-driven development
-- After completing major feature
-- Before merge to main
+Use this skill when you are about to hand a branch off for review, either to
+a human or to a reviewer agent. It produces a structured request rather than
+ad-hoc prose.
 
-**Optional but valuable:**
-- When stuck (fresh perspective)
-- Before refactoring (baseline check)
-- After fixing complex bug
+## Process
 
-## How to Request
+### Step 1 - Check the finishing skill first
 
-**1. Get git SHAs:**
-```bash
-BASE_SHA=$(git rev-parse HEAD~1)  # or origin/main
-HEAD_SHA=$(git rev-parse HEAD)
+`skills/finishing-a-development-branch/SKILL.md` already runs the pre-merge
+checks and prepares the PR body. Run that first. This skill picks up from
+there.
+
+### Step 2 - Choose reviewer personas
+
+Pick the prompts that fit the change. You do not need all five:
+
+| Change type | Reviewer prompt |
+|---|---|
+| cross-module boundary, new module, data-flow shift | `prompts/review-architecture.md` |
+| user-facing behavior, defaults, UX flows | `prompts/review-product.md` |
+| correctness, lint, test coverage, observability | `prompts/review-quality.md` |
+| auth, permissions, PII, secrets, irreversible ops | `prompts/review-security.md` |
+| test design, TDD discipline, test antipatterns | `prompts/review-tdd.md` |
+
+If the change is small and local, `prompts/review.md` alone is usually enough.
+
+### Step 3 - Fill in the reviewer prompt
+
+Each reviewer prompt is plain markdown. Fill in:
+
+- branch name and base
+- short summary of the change
+- link to the exec-plan or task brief
+- explicit list of approval gates the change crosses (from
+  `AGENTS.md §Human approval gates` and `SECURITY.md §Mandatory human review`)
+
+### Step 4 - Dispatch (optional agent path)
+
+If your Codex config has `multi_agent = true`, dispatch each persona prompt
+as a parallel `spawn_agent` call per
+`skills/using-superpowers/references/codex-tools.md §Named agent dispatch`.
+
+Framing inside `message`:
+
+```
+Your task is to perform the following review. Follow the instructions below exactly.
+
+<agent-instructions>
+[filled prompt content from prompts/review-<persona>.md]
+</agent-instructions>
+
+Output ONLY a PR_REVIEW_TEMPLATE.md response.
 ```
 
-**2. Dispatch code-reviewer subagent:**
+If multi-agent is off, run the prompts inline against the diff.
 
-Use Task tool with superpowers:code-reviewer type, fill template at `code-reviewer.md`
+### Step 5 - Merge verdicts
 
-**Placeholders:**
-- `{WHAT_WAS_IMPLEMENTED}` - What you just built
-- `{PLAN_OR_REQUIREMENTS}` - What it should do
-- `{BASE_SHA}` - Starting commit
-- `{HEAD_SHA}` - Ending commit
-- `{DESCRIPTION}` - Brief summary
+Merge the per-persona verdicts into one `PR_REVIEW_TEMPLATE.md` document:
 
-**3. Act on feedback:**
-- Fix Critical issues immediately
-- Fix Important issues before proceeding
-- Note Minor issues for later
-- Push back if reviewer is wrong (with reasoning)
+- P0 findings from any persona → block until fixed.
+- P1 findings → fix or defer with rationale in the plan's `Decision Log`.
+- P2 findings → optional, log for follow-up.
 
-## Example
+Reviewer agents never merge. The final "approve and merge" is human.
 
-```
-[Just completed Task 2: Add verification function]
+## What "pass" means
 
-You: Let me request code review before proceeding.
+From `QUALITY_GATES.md §Review expectations`, the reviewer must be able to
+answer yes to each:
 
-BASE_SHA=$(git log --oneline | grep "Task 1" | head -1 | awk '{print $1}')
-HEAD_SHA=$(git rev-parse HEAD)
+- Is the behavior change clear?
+- Are the important risks covered by tests or explicit notes?
+- Does the change respect `ARCHITECTURE.md`?
+- Does the change preserve `PRODUCT_SENSE.md`?
+- Are follow-ups captured rather than silently deferred?
 
-[Dispatch superpowers:code-reviewer subagent]
-  WHAT_WAS_IMPLEMENTED: Verification and repair functions for conversation index
-  PLAN_OR_REQUIREMENTS: Task 2 from docs/superpowers/plans/deployment-plan.md
-  BASE_SHA: a7981ec
-  HEAD_SHA: 3df7661
-  DESCRIPTION: Added verifyIndex() and repairIndex() with 4 issue types
+Plus, from `SECURITY.md §Mandatory human review`: any risky item flagged is
+acknowledged, not silently accepted.
 
-[Subagent returns]:
-  Strengths: Clean architecture, real tests
-  Issues:
-    Important: Missing progress indicators
-    Minor: Magic number (100) for reporting interval
-  Assessment: Ready to proceed
+## Related
 
-You: [Fix progress indicators]
-[Continue to Task 3]
-```
-
-## Integration with Workflows
-
-**Subagent-Driven Development:**
-- Review after EACH task
-- Catch issues before they compound
-- Fix before moving to next task
-
-**Executing Plans:**
-- Review after each batch (3 tasks)
-- Get feedback, apply, continue
-
-**Ad-Hoc Development:**
-- Review before merge
-- Review when stuck
-
-## Red Flags
-
-**Never:**
-- Skip review because "it's simple"
-- Ignore Critical issues
-- Proceed with unfixed Important issues
-- Argue with valid technical feedback
-
-**If reviewer wrong:**
-- Push back with technical reasoning
-- Show code/tests that prove it works
-- Request clarification
-
-See template at: requesting-code-review/code-reviewer.md
+- `skills/receiving-code-review/SKILL.md`
+- `skills/finishing-a-development-branch/SKILL.md`
+- `skills/requesting-code-review/code-reviewer.md` (subagent wrapper)
+- `prompts/review.md` and `prompts/review-*.md`

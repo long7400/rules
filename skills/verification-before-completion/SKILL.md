@@ -1,139 +1,83 @@
 ---
 name: verification-before-completion
-description: Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output before making any success claims; evidence before assertions always
+description: Use before claiming a task is done. Evidence, not vibes.
 ---
 
 # Verification Before Completion
 
-## Overview
+## Source of truth
 
-Claiming work is complete without verification is dishonesty, not efficiency.
+- `QUALITY_GATES.md §Default gate` and §Required commands - the bar.
+- `AGENTS.md §Task completion checklist` - what "done" means in this repo.
+- `TDD_RULES.md §Checklist (per change)` - test discipline.
 
-**Core principle:** Evidence before claims, always.
+## Rule
 
-**Violating the letter of this rule is violating the spirit of this rule.**
+Do not declare a task complete without listing the evidence that backs the
+claim. `AGENTS.md §Code and validation rules` is explicit: "Do not claim
+completion without listing the checks you actually ran."
 
-## The Iron Law
+## Process
 
-```
-NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE
-```
+### Step 1 - Run the required commands
 
-If you haven't run the verification command in this message, you cannot claim it passes.
+Pull them from `QUALITY_GATES.md §Required commands` and `AGENTS.md §Project
+commands`. If any is still `[FILL IN]`, stop and ask the human.
 
-## The Gate Function
+Minimum set:
 
-```
-BEFORE claiming any status or expressing satisfaction:
+- Format or lint
+- Typecheck
+- Unit tests
+- Integration tests (if the change category needs them)
+- Full pre-merge suite (before merge)
 
-1. IDENTIFY: What command proves this claim?
-2. RUN: Execute the FULL command (fresh, complete)
-3. READ: Full output, check exit code, count failures
-4. VERIFY: Does output confirm the claim?
-   - If NO: State actual status with evidence
-   - If YES: State claim WITH evidence
-5. ONLY THEN: Make the claim
+### Step 2 - Cross-check against the rule files
 
-Skip any step = lying, not verifying
-```
+For each rule file, verify no invariant is broken:
 
-## Common Failures
+- `ARCHITECTURE.md §Architectural invariants`
+- `PRODUCT_SENSE.md §Principles` and §UX guardrails
+- `SECURITY.md §Default secure posture` and §Mandatory human review
+- `TDD_RULES.md §Checklist (per change)`
 
-| Claim | Requires | Not Sufficient |
-|-------|----------|----------------|
-| Tests pass | Test command output: 0 failures | Previous run, "should pass" |
-| Linter clean | Linter output: 0 errors | Partial check, extrapolation |
-| Build succeeds | Build command: exit 0 | Linter passing, logs look good |
-| Bug fixed | Test original symptom: passes | Code changed, assumed fixed |
-| Regression test works | Red-green cycle verified | Test passes once |
-| Agent completed | VCS diff shows changes | Agent reports "success" |
-| Requirements met | Line-by-line checklist | Tests passing |
+### Step 3 - Record the evidence
 
-## Red Flags - STOP
+In the exec-plan's `Progress` / `Validation and Acceptance` or in the PR body
+using `docs/templates/PR_REVIEW_TEMPLATE.md`, record:
 
-- Using "should", "probably", "seems to"
-- Expressing satisfaction before verification ("Great!", "Perfect!", "Done!", etc.)
-- About to commit/push/PR without verification
-- Trusting agent success reports
-- Relying on partial verification
-- Thinking "just this once"
-- Tired and wanting work over
-- **ANY wording implying success without having run verification**
+- the commands you ran
+- their pass/fail status and any notable output
+- the rule-file checks you confirmed
+- anything you had to defer, with a pointer to where it is tracked
 
-## Rationalization Prevention
+### Step 4 - Decide whether to finish
 
-| Excuse | Reality |
-|--------|---------|
-| "Should work now" | RUN the verification |
-| "I'm confident" | Confidence ≠ evidence |
-| "Just this once" | No exceptions |
-| "Linter passed" | Linter ≠ compiler |
-| "Agent said success" | Verify independently |
-| "I'm tired" | Exhaustion ≠ excuse |
-| "Partial check is enough" | Partial proves nothing |
-| "Different words so rule doesn't apply" | Spirit over letter |
+If all checks pass and no approval gate is pending, hand off to
+`skills/finishing-a-development-branch/SKILL.md`.
 
-## Key Patterns
+If a check fails, do not paper over it:
 
-**Tests:**
-```
-✅ [Run test command] [See: 34/34 pass] "All tests pass"
-❌ "Should pass now" / "Looks correct"
-```
+- do not delete, skip, or weaken tests
+- do not disable lint rules to make a message go away
+- do not add a mock that hides the real failure
 
-**Regression tests (TDD Red-Green):**
-```
-✅ Write → Run (pass) → Revert fix → Run (MUST FAIL) → Restore → Run (pass)
-❌ "I've written a regression test" (without red-green verification)
-```
+Fix the failure or escalate to the human.
 
-**Build:**
-```
-✅ [Run build] [See: exit 0] "Build passes"
-❌ "Linter passed" (linter doesn't check compilation)
-```
+## Anti-patterns
 
-**Requirements:**
-```
-✅ Re-read plan → Create checklist → Verify each → Report gaps or completion
-❌ "Tests pass, phase complete"
-```
+From `AGENTS.md` and `QUALITY_GATES.md`:
 
-**Agent delegation:**
-```
-✅ Agent reports success → Check VCS diff → Verify changes → Report actual state
-❌ Trust agent report
-```
+- "I ran the happy path in my head." - not evidence.
+- "The tests that were touching my code passed." - run the full suite.
+- "It compiles." - compilation is not completion.
+- "I'll fix the lint warning later." - fix it now or open a follow-up task
+  under `docs/tasks/`.
 
-## Why This Matters
+## Related
 
-From 24 failure memories:
-- your human partner said "I don't believe you" - trust broken
-- Undefined functions shipped - would crash
-- Missing requirements shipped - incomplete features
-- Time wasted on false completion → redirect → rework
-- Violates: "Honesty is a core value. If you lie, you'll be replaced."
-
-## When To Apply
-
-**ALWAYS before:**
-- ANY variation of success/completion claims
-- ANY expression of satisfaction
-- ANY positive statement about work state
-- Committing, PR creation, task completion
-- Moving to next task
-- Delegating to agents
-
-**Rule applies to:**
-- Exact phrases
-- Paraphrases and synonyms
-- Implications of success
-- ANY communication suggesting completion/correctness
-
-## The Bottom Line
-
-**No shortcuts for verification.**
-
-Run the command. Read the output. THEN claim the result.
-
-This is non-negotiable.
+- `QUALITY_GATES.md`
+- `AGENTS.md §Task completion checklist`
+- `TDD_RULES.md`
+- `skills/finishing-a-development-branch/SKILL.md`
+- `skills/requesting-code-review/SKILL.md`

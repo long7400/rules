@@ -1,200 +1,106 @@
 ---
 name: finishing-a-development-branch
-description: Use when implementation is complete, all tests pass, and you need to decide how to integrate the work - guides completion of development work by presenting structured options for merge, PR, or cleanup
+description: Use when work on a branch is complete and you need to run the pre-merge checks, open a PR, and hand off for human review.
 ---
 
 # Finishing a Development Branch
 
-## Overview
+## Source of truth
 
-Guide completion of development work by presenting clear options and handling chosen workflow.
+- `QUALITY_GATES.md §Required commands` - which commands must pass.
+- `AGENTS.md §Project commands` - canonical command names for this repo.
+- `docs/templates/PR_REVIEW_TEMPLATE.md` - required format for PR description and review.
+- `prompts/review.md` - entrypoint for reviewer prompts.
+- `README.md §Approval model` - humans stay the final gate.
 
-**Core principle:** Verify tests → Present options → Execute choice → Clean up.
+Read first:
 
-**Announce at start:** "I'm using the finishing-a-development-branch skill to complete this work."
+- `QUALITY_GATES.md` (Default gate, Required commands, Review expectations)
+- `AGENTS.md §Project commands` and §Task completion checklist
+- `docs/workflows/REVIEW_LOOP.md`
+- `docs/templates/PR_REVIEW_TEMPLATE.md`
 
-## The Process
+## Process
 
-### Step 1: Verify Tests
+### Step 0 - Detect the environment
 
-**Before presenting options, verify tests pass:**
-
-```bash
-# Run project's test suite
-npm test / cargo test / pytest / go test ./...
-```
-
-**If tests fail:**
-```
-Tests failing (<N> failures). Must fix before completing:
-
-[Show failures]
-
-Cannot proceed with merge/PR until tests pass.
-```
-
-Stop. Don't proceed to Step 2.
-
-**If tests pass:** Continue to Step 2.
-
-### Step 2: Determine Base Branch
-
-```bash
-# Try common base branches
-git merge-base HEAD main 2>/dev/null || git merge-base HEAD master 2>/dev/null
-```
-
-Or ask: "This branch split from main - is that correct?"
-
-### Step 3: Present Options
-
-Present exactly these 4 options:
+Follow `skills/using-superpowers/references/codex-tools.md §Environment Detection`:
 
 ```
-Implementation complete. What would you like to do?
-
-1. Merge back to <base-branch> locally
-2. Push and create a Pull Request
-3. Keep the branch as-is (I'll handle it later)
-4. Discard this work
-
-Which option?
+GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
+GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
+BRANCH=$(git branch --show-current)
 ```
 
-**Don't add explanation** - keep options concise.
+- `BRANCH` empty → detached HEAD. You cannot push from this sandbox. Commit,
+  then hand off using the Codex App "Create branch" or "Hand off to local"
+  flow.
+- Otherwise continue.
 
-### Step 4: Execute Choice
+### Step 1 - Run the pre-merge checks
 
-#### Option 1: Merge Locally
+Pull the commands from `QUALITY_GATES.md §Required commands` and
+`AGENTS.md §Project commands`. Do not hard-code `npm test` / `pytest` /
+`cargo test`. If those commands are still `[FILL IN]`:
 
-```bash
-# Switch to base branch
-git checkout <base-branch>
+- Stop and ask the human what to run.
+- Record the resolved commands in the exec-plan's `Decision Log` or open an
+  ADR if this is a durable answer.
 
-# Pull latest
-git pull
+Expected categories (from `QUALITY_GATES.md §Required commands`):
 
-# Merge feature branch
-git merge <feature-branch>
+- Format or lint
+- Typecheck
+- Unit tests
+- Integration tests
+- Full pre-merge suite
 
-# Verify tests on merged result
-<test command>
+Every command's output (pass/fail and any notable log) goes into the PR
+description.
 
-# If tests pass
-git branch -d <feature-branch>
-```
+### Step 2 - Cross-check against rule files
 
-Then: Cleanup worktree (Step 5)
+Before asking a human to look at the branch, verify:
 
-#### Option 2: Push and Create PR
+- `ARCHITECTURE.md §Architectural invariants` - the change respects them.
+- `PRODUCT_SENSE.md §Principles` and §UX guardrails - preserved.
+- `QUALITY_GATES.md §Default gate` - every item satisfied.
+- `TDD_RULES.md §Checklist (per change)` - ticked off.
+- `SECURITY.md §Mandatory human review` - if any item applies, explicitly flag
+  it in the PR body.
 
-```bash
-# Push branch
-git push -u origin <feature-branch>
+### Step 3 - Prepare the PR
 
-# Create PR
-gh pr create --title "<title>" --body "$(cat <<'EOF'
-## Summary
-<2-3 bullets of what changed>
+Use `docs/templates/PR_REVIEW_TEMPLATE.md` as the body. Fill in:
 
-## Test Plan
-- [ ] <verification steps>
-EOF
-)"
-```
+- what changed (scope and files)
+- validation evidence (commands run, results)
+- approval gates crossed (from §Step 2)
+- open questions for the reviewer
+- links to the exec-plan and any ADR
 
-Then: Cleanup worktree (Step 5)
+Do not auto-merge. `README.md §Approval model` keeps the human as the final
+reviewer.
 
-#### Option 3: Keep As-Is
+### Step 4 - Hand off for review
 
-Report: "Keeping branch <name>. Worktree preserved at <path>."
+Point the reviewer at the five per-persona reviewer prompts if appropriate:
 
-**Don't cleanup worktree.**
+- `prompts/review.md` (default entry)
+- `prompts/review-architecture.md`
+- `prompts/review-product.md`
+- `prompts/review-quality.md`
+- `prompts/review-security.md`
+- `prompts/review-tdd.md`
 
-#### Option 4: Discard
+If reviewer-agent feedback marks a P0 issue, stop. Return to
+`skills/writing-plans/SKILL.md` or `skills/executing-plans/SKILL.md` rather
+than patching on top of the review.
 
-**Confirm first:**
-```
-This will permanently delete:
-- Branch <name>
-- All commits: <commit-list>
-- Worktree at <path>
+## Related
 
-Type 'discard' to confirm.
-```
-
-Wait for exact confirmation.
-
-If confirmed:
-```bash
-git checkout <base-branch>
-git branch -D <feature-branch>
-```
-
-Then: Cleanup worktree (Step 5)
-
-### Step 5: Cleanup Worktree
-
-**For Options 1, 2, 4:**
-
-Check if in worktree:
-```bash
-git worktree list | grep $(git branch --show-current)
-```
-
-If yes:
-```bash
-git worktree remove <worktree-path>
-```
-
-**For Option 3:** Keep worktree.
-
-## Quick Reference
-
-| Option | Merge | Push | Keep Worktree | Cleanup Branch |
-|--------|-------|------|---------------|----------------|
-| 1. Merge locally | ✓ | - | - | ✓ |
-| 2. Create PR | - | ✓ | ✓ | - |
-| 3. Keep as-is | - | - | ✓ | - |
-| 4. Discard | - | - | - | ✓ (force) |
-
-## Common Mistakes
-
-**Skipping test verification**
-- **Problem:** Merge broken code, create failing PR
-- **Fix:** Always verify tests before offering options
-
-**Open-ended questions**
-- **Problem:** "What should I do next?" → ambiguous
-- **Fix:** Present exactly 4 structured options
-
-**Automatic worktree cleanup**
-- **Problem:** Remove worktree when might need it (Option 2, 3)
-- **Fix:** Only cleanup for Options 1 and 4
-
-**No confirmation for discard**
-- **Problem:** Accidentally delete work
-- **Fix:** Require typed "discard" confirmation
-
-## Red Flags
-
-**Never:**
-- Proceed with failing tests
-- Merge without verifying tests on result
-- Delete work without confirmation
-- Force-push without explicit request
-
-**Always:**
-- Verify tests before offering options
-- Present exactly 4 options
-- Get typed confirmation for Option 4
-- Clean up worktree for Options 1 & 4 only
-
-## Integration
-
-**Called by:**
-- **subagent-driven-development** (Step 7) - After all tasks complete
-- **executing-plans** (Step 5) - After all batches complete
-
-**Pairs with:**
-- **using-git-worktrees** - Cleans up worktree created by that skill
+- `QUALITY_GATES.md`
+- `AGENTS.md §Project commands`
+- `docs/templates/PR_REVIEW_TEMPLATE.md`
+- `skills/requesting-code-review/SKILL.md`
+- `skills/verification-before-completion/SKILL.md`
