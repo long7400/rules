@@ -13,6 +13,10 @@ Agents should treat these docs as the source of truth after `AGENTS.md` points t
 - `../TDD_RULES.md`
 - `../SECURITY.md`
 
+## Testing
+
+- `testing/TDD_EXAMPLES.md`: concrete examples for TDD rules
+
 ## Workflows
 
 - `workflows/HUMAN_IN_THE_LOOP.md`: the normal user + Codex delivery loop
@@ -33,7 +37,6 @@ Agents should treat these docs as the source of truth after `AGENTS.md` points t
 - `exec-plans/active/`: plans in progress
 - `exec-plans/completed/`: finished plans
 - `decisions/`: durable decisions worth preserving
-- `testing/TDD_EXAMPLES.md`: concrete examples for TDD rules
 
 ## Rules for docs
 
