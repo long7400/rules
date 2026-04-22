@@ -1,6 +1,8 @@
 # TDD Rules for AI Agent (Framework)
 
 > **Customization Guide:** Copy to your repo; replace `[LANGUAGE]`, `[TEST_FRAMEWORK]`, `[ASYNC_HELPERS]`, `[MUTATION_TOOL]` with stack-specific values. Keep rules; swap only syntax/tooling.
+>
+> **Scope of edits (contract for AI agents):** This file — `TDD_RULES.md` — is the **only** TDD document agents customize to fit the project. `docs/testing/TDD_EXAMPLES.md` is a **fixed reference** that illustrates what TDD compliance looks like for each rule below; agents MUST NOT edit it to match the project's language/framework. Read it as intent, then translate snippets in your head to the stack declared in `AGENTS.md`.
 
 ---
 
