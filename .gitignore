@@ -1,0 +1,65 @@
+# JetBrains IDEs
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# VS Code
+.vscode/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Linux
+*~
+.directory
+.Trash-*
+
+# Logs
+*.log
+logs/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Build / dist
+build/
+dist/
+target/
+bin/
+obj/
+
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.tox/
+.mypy_cache/
+.ruff_cache/
+
+# Coverage / test artifacts
+coverage/
+.coverage
+.nyc_output/
+htmlcov/
+
+# Temp
+tmp/
+temp/
+*.swp
+*.swo
